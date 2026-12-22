@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Monitoring Sensor</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 40px; }
+
+        /* Kartu dasar: hijau = kondisi normal */
+        .kartu { display: inline-block; padding: 20px 40px; border-radius: 10px;
+                 background-color: #27ae60; color: white; }
+
+        /* Class tambahan. Yang ditulis PALING BAWAH menang kalau bentrok */
+        .panas { background-color: #e74c3c; }                /* merah: suhu tinggi */
+        .Lembab { background-color: #3498db; }               /* biru: lembap tinggi */
+        .panas.Lembab { background-color: #8e44ad; }         /* ungu: keduanya sekaligus */
+
+        .angka { font-size: 48px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Monitoring Sensor ESP32</h1>
+
+    <!-- Kartu tampilan. id dipakai JavaScript untuk menemukan elemen ini -->
+    <div id="kartu" class="kartu">
+        <div>Suhu</div>
+        <div class="angka"><span id="suhu">-</span> °C</div>
+        <div>Kelembapan: <span id="lembab">-</span> %</div>
+    </div>
+
+    <script>
+        // Batas alarm (ubah di sini saja)
+        const batasSuhu = 27;
+        const batasLembab = 60;
+
+        // Fungsi: ambil data dari Flask lalu perbarui tampilan
+        function ambilData() {
+            fetch("/data")                                   // minta data ke route /data
+                .then(function (jawaban) { return jawaban.json(); })  // ubah balasan jadi data JS
+                .then(function (data) {
+                    // Tulis angka ke halaman
+                    document.getElementById("suhu").textContent = data.suhu;
+                    document.getElementById("lembab").textContent = data.lembab;
+
+                    const kartu = document.getElementById("kartu");
+
+                    // jika menggunakan if else dan bukan toggle, maka bisa seperti ini:
+                    // if (data.suhu > batasSuhu) {
+                    // kartu.classList.add("panas");
+                    // } else {
+                    // kartu.classList.remove("panas");
+                    // }
+
+                    // if (data.lembab > batasLembab) {
+                    // kartu.classList.add("Lembab");
+                    // } else {
+                    // kartu.classList.remove("Lembab");
+                    // }
+                    
+                    // toggle(nama, syarat): syarat benar = pasang class, salah = lepas class
+                    kartu.classList.toggle("panas", data.suhu > batasSuhu);
+                    kartu.classList.toggle("Lembab", data.lembab > batasLembab);
+                });
+        }
+
+        ambilData();                  // jalankan sekali saat halaman dibuka
+        setInterval(ambilData, 2000); // lalu ulangi tiap 2000 ms (2 detik)
+    </script>
+</body>
+</html>
