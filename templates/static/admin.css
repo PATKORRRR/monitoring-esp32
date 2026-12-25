@@ -1,0 +1,40 @@
+/* Tema terang: menimpa warna di :root pada index.html */
+:root[data-tema="terang"]{
+  --latar:#EEF2F7; --sisi:#FFFFFF; --kartu:#FFFFFF; --garis:rgba(15,23,42,.10);
+  --teks:#0F172A; --redup:#475569; --netral:#64748B;
+  --ok:#0E9F77; --waspada:#B7791F; --bahaya:#D0314B;
+}
+:root[data-tema="terang"] .rel{background:#CBD5E1}
+:root[data-tema="terang"] .sakelar:hover,
+:root[data-tema="terang"] .tombol-notif:hover:not(:disabled){background:rgba(15,23,42,.05)}
+:root[data-tema="terang"] .gauge .jalur{stroke:rgba(15,23,42,.12)}
+:root[data-tema="terang"] .gauge .tanda{stroke:#0F172A}
+:root[data-tema="terang"] .toast{background:#fff}
+
+/* Menu titik tiga di tiap kartu */
+.kartu{position:relative}
+.titik3{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;border:0;
+  background:transparent;color:var(--redup);font-size:20px;line-height:1;cursor:pointer}
+.titik3:hover{background:rgba(127,127,127,.18)}
+.titik3:focus-visible,.menu-kartu button:focus-visible,.tautan-admin:focus-visible{outline:2px solid var(--aksen);outline-offset:2px}
+.menu-kartu{position:absolute;top:46px;right:12px;z-index:5;background:var(--sisi);color:var(--teks);
+  border:1px solid var(--garis);border-radius:10px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.menu-kartu[hidden]{display:none}
+.menu-kartu button{display:block;width:100%;text-align:left;padding:8px 14px;border:0;background:transparent;
+  color:inherit;font:inherit;font-size:14px;border-radius:8px;cursor:pointer}
+.menu-kartu button:hover{background:rgba(127,127,127,.18)}
+
+.tautan-admin{display:block;margin-top:8px;padding:6px 10px;font-size:14px;color:var(--redup)}
+
+/* Jendela pengaturan */
+dialog{background:var(--kartu);color:var(--teks);border:1px solid var(--garis);border-radius:18px;
+  padding:22px;width:min(400px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 6px;font-size:18px}
+dialog .petunjuk{margin:0 0 14px;font-size:13px;color:var(--redup)}
+dialog label{display:grid;gap:4px;margin-bottom:12px;font-size:14px}
+dialog input{padding:9px 11px;border-radius:10px;border:1px solid var(--garis);background:transparent;color:var(--teks);font:inherit}
+dialog .galat{min-height:20px;margin:0 0 8px;font-size:13px;color:var(--bahaya)}
+dialog .aksi{display:flex;gap:10px;justify-content:flex-end}
+dialog .aksi button{padding:9px 18px;border-radius:10px;border:1px solid var(--garis);background:transparent;color:var(--teks);font:inherit;cursor:pointer}
+dialog .aksi button[type=submit]{background:var(--aksen);border-color:var(--aksen);color:#fff;font-weight:600}
