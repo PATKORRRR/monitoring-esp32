@@ -9,8 +9,8 @@ app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(16)
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 # Akun admin. Saat online, ganti lewat variabel lingkungan ADMIN_USER dan ADMIN_PASSWORD.
-ADMIN_USER = os.environ.get("ADMIN_USER", "oxygen")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "ox1234")
+ADMIN_USER = os.environ.get("ADMIN_USER", "")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
 WIB = timezone(timedelta(hours=7))
 batasRiwayat = 20
