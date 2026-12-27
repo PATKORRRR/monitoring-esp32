@@ -25,7 +25,7 @@
   var blok = document.createElement("div");
   blok.innerHTML =
     '<h2>Tampilan</h2><button type="button" class="tombol-notif" id="tombolTema"></button>' +
-    '<h2 style="margin-top:18px">Admin</h2><div id="areaAdmin"></div>';
+    '<h2 style="margin-top:18px">Akun</h2><div id="areaAdmin"></div>';
   sisi.appendChild(blok);
 
   var tema = "gelap";
@@ -113,7 +113,8 @@
       area.querySelector("a").textContent = "Keluar (" + s.user + ")";
       document.getElementById("tombolSetelan").addEventListener("click", bukaSetelan);
     } else {
-      area.innerHTML = '<a class="tombol-notif" style="display:block;text-decoration:none" href="/login">Masuk admin</a>';
+      area.innerHTML = '<a class="tautan-admin" href="/logout"></a>';
+      area.querySelector("a").textContent = "Keluar (" + s.user + ")";
     }
   });
 
