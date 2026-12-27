@@ -36,7 +36,9 @@
   });
 
   // ---------- Terapkan batas dari server ----------
+  var ST = {};
   function terapkan(s) {
+    ST = s;
     pengaturan.suhu.batas = s.suhu_batas;
     pengaturan.suhu.bahaya = s.suhu_bahaya;
     pengaturan.lembab.batas = s.lembab_batas;
@@ -55,13 +57,22 @@
     '<p class="petunjuk">Peringatan muncul di atas batas, bahaya di atas nilai bahaya. Nilai bahaya harus lebih besar dari batas.</p>' +
     baris("Suhu: batas peringatan (°C)", "suhu_batas") + baris("Suhu: batas bahaya (°C)", "suhu_bahaya") +
     baris("Kelembapan: batas peringatan (%)", "lembab_batas") + baris("Kelembapan: batas bahaya (%)", "lembab_bahaya") +
+    '<label class="centang"><input type="checkbox" name="wa_aktif"> Kirim peringatan ke WhatsApp</label>' +
+    '<label>Nomor WhatsApp tujuan<input type="tel" name="wa_nomor" placeholder="6281234567890"></label>' +
     '<p class="galat" role="alert" id="galatSetelan"></p>' +
-    '<div class="aksi"><button type="button" id="batalSetelan">Batal</button><button type="submit">Simpan</button></div></form>';
+    '<div class="aksi"><button type="button" id="ujiWa">Tes WhatsApp</button><button type="button" id="batalSetelan">Batal</button><button type="submit">Simpan</button></div></form>';
   document.body.appendChild(dlg);
 
   var form = document.getElementById("formSetelan");
   var galat = document.getElementById("galatSetelan");
   document.getElementById("batalSetelan").addEventListener("click", function () { dlg.close(); });
+  document.getElementById("ujiWa").addEventListener("click", function () {
+    galat.textContent = "Mengirim pesan uji (simpan dulu kalau baru mengisi nomor)...";
+    fetch("/api/wa-uji", { method: "POST" })
+      .then(function (r) { return r.json(); })
+      .then(function (h) { galat.textContent = h.pesan || "Selesai."; })
+      .catch(function () { galat.textContent = "Server tidak terjangkau."; });
+  });
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -69,6 +80,8 @@
     ["suhu_batas", "suhu_bahaya", "lembab_batas", "lembab_bahaya"].forEach(function (k) {
       data[k] = form.elements[k].value;
     });
+    data.wa_aktif = form.elements.wa_aktif.checked;
+    data.wa_nomor = form.elements.wa_nomor.value;
     fetch("/api/pengaturan", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
     })
@@ -85,6 +98,8 @@
     form.elements.suhu_bahaya.value = pengaturan.suhu.bahaya;
     form.elements.lembab_batas.value = pengaturan.lembab.batas;
     form.elements.lembab_bahaya.value = pengaturan.lembab.bahaya;
+    form.elements.wa_aktif.checked = !!ST.wa_aktif;
+    form.elements.wa_nomor.value = ST.wa_nomor || "";
     galat.textContent = "";
     dlg.showModal();
   }
