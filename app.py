@@ -8,9 +8,29 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(16)
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-# Akun admin. Saat online, ganti lewat variabel lingkungan ADMIN_USER dan ADMIN_PASSWORD.
+# Akun admin. Password TIDAK ditulis di kode: isi lewat variabel lingkungan ADMIN_PASSWORD.
+# Kalau kosong, login admin dinonaktifkan. ADMIN_USER boleh diganti lewat variabel lingkungan.
 ADMIN_USER = os.environ.get("ADMIN_USER", "")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+
+# Pengguna biasa (hanya boleh melihat): variabel PENGGUNA berisi "budi:sandi1,siti:sandi2"
+# Admin (ADMIN_USER) boleh mengubah pengaturan. Sandi tidak boleh memuat tanda : atau ,
+def muat_akun():
+    akun = {}
+    if ADMIN_PASSWORD:
+        akun[ADMIN_USER] = (ADMIN_PASSWORD, True)          # (sandi, admin?)
+    for item in os.environ.get("PENGGUNA", "").split(","):
+        nama, _, sandi = item.strip().partition(":")
+        if nama and sandi and nama not in akun:
+            akun[nama] = (sandi, False)
+    return akun
+
+AKUN = muat_akun()
+
+# Kunci perangkat: kalau diisi, ESP32 wajib mengirim header X-Kunci saat mengirim data
+KUNCI_PERANGKAT = os.environ.get("KUNCI_PERANGKAT", "")
+
+GAGAL = {}                         # catatan percobaan login gagal per alamat IP
 
 WIB = timezone(timedelta(hours=7))
 batasRiwayat = 20
@@ -157,20 +177,62 @@ def beranda():
     return render_template("index.html")
 
 
+# ---------- Semua halaman wajib login, kecuali yang terdaftar di sini ----------
+TERBUKA = {"login", "logout", "static", "terima_data"}    # terima_data = kiriman ESP32
+
+
+@app.before_request
+def wajib_login():
+    if request.endpoint in TERBUKA or session.get("user"):
+        return None
+    if request.path == "/":
+        return redirect("/login")
+    return jsonify({"pesan": "Perlu masuk."}), 401
+
+
+def ip_klien():
+    return request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
+
+
+def terlalu_banyak():
+    jumlah, mulai = GAGAL.get(ip_klien(), [0, 0])
+    return time.time() - mulai <= 300 and jumlah >= 5      # 5 gagal dalam 5 menit
+
+
+def catat_gagal():
+    jumlah, mulai = GAGAL.get(ip_klien(), [0, 0])
+    if time.time() - mulai > 300:
+        jumlah, mulai = 0, time.time()
+    GAGAL[ip_klien()] = [jumlah + 1, mulai]
+
+
 # ---------- Login ----------
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if session.get("user"):
+        return redirect("/")
     galat = ""
-    if request.method == "POST":
-        u = request.form.get("username", "")
-        p = request.form.get("password", "")
-        user_ok = hmac.compare_digest(u.encode(), ADMIN_USER.encode())
-        pass_ok = hmac.compare_digest(p.encode(), ADMIN_PASSWORD.encode())
-        if user_ok and pass_ok:
-            session["admin"] = True
-            return redirect("/")
-        galat = "Username atau password salah."
-    return render_template("login.html", galat=galat)
+    kode = 200
+    if not AKUN:
+        galat = "Login belum diatur: variabel ADMIN_PASSWORD kosong."
+    elif request.method == "POST":
+        if terlalu_banyak():
+            galat, kode = "Terlalu banyak percobaan gagal. Coba lagi beberapa menit lagi.", 429
+        else:
+            u = request.form.get("username", "")
+            p = request.form.get("password", "")
+            data = AKUN.get(u)
+            sandi = data[0] if data else ""
+            cocok = hmac.compare_digest(p.encode(), sandi.encode())
+            if data and cocok:
+                GAGAL.pop(ip_klien(), None)
+                session.clear()
+                session["user"] = u
+                session["admin"] = data[1]
+                return redirect("/")
+            catat_gagal()
+            galat = "Username atau password salah."
+    return render_template("login.html", galat=galat), kode
 
 
 @app.route("/logout")
@@ -181,7 +243,7 @@ def logout():
 
 @app.route("/api/saya")
 def saya():
-    return jsonify({"admin": bool(session.get("admin")), "user": ADMIN_USER})
+    return jsonify({"admin": bool(session.get("admin")), "user": session.get("user", "")})
 
 
 # ---------- Pengaturan batas ----------
@@ -211,6 +273,8 @@ def ubah_setelan():
 # ---------- Data sensor ----------
 @app.route("/data", methods=["POST"])
 def terima_data():
+    if KUNCI_PERANGKAT and not hmac.compare_digest(request.headers.get("X-Kunci", "").encode(), KUNCI_PERANGKAT.encode()):
+        return jsonify({"status": "error", "message": "Kunci perangkat salah"}), 401
     kiriman = request.get_json(silent=True)
     if not kiriman:
         return jsonify({"status": "error", "message": "Data tidak valid"}), 400
