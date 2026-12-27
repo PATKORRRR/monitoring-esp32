@@ -38,3 +38,6 @@ dialog .galat{min-height:20px;margin:0 0 8px;font-size:13px;color:var(--bahaya)}
 dialog .aksi{display:flex;gap:10px;justify-content:flex-end}
 dialog .aksi button{padding:9px 18px;border-radius:10px;border:1px solid var(--garis);background:transparent;color:var(--teks);font:inherit;cursor:pointer}
 dialog .aksi button[type=submit]{background:var(--aksen);border-color:var(--aksen);color:#fff;font-weight:600}
+
+dialog .centang{display:flex;align-items:center;gap:8px}
+dialog .centang input{width:auto}
