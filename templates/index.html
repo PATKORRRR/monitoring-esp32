@@ -485,11 +485,19 @@
             daftar.length ? "Data terakhir masuk pukul " + daftar[0].waktu : "Belum ada data";
     }
 
+    // Ambil JSON; kalau sesi login habis, arahkan ke halaman masuk
+    function ambilJson(alamat) {
+        return fetch(alamat).then(function (j) {
+            if (j.status === 401) { location.href = "/login"; throw new Error("perlu login"); }
+            return j.json();
+        });
+    }
+
     function perbarui() {
         const koneksi = document.getElementById("koneksi");
         Promise.all([
-            fetch("/data").then(function (j) { return j.json(); }),
-            fetch("/riwayat").then(function (j) { return j.json(); })
+            ambilJson("/data"),
+            ambilJson("/riwayat")
         ])
         .then(function (hasil) {
             // PERUBAHAN 4: kesalahan tampilan dibedakan dari server mati
